@@ -797,6 +797,15 @@ function docInfo(url) {
   if (id) return { src: `https://drive.google.com/file/d/${id}/preview`, view: `https://drive.google.com/file/d/${id}/view`, dl: `https://drive.google.com/uc?export=download&id=${id}` };
   return { src: view, view, dl: /\.(pdf|pptx?|docx?)([?#]|$)/i.test(view) ? view : '' };
 }
+const SHI = {
+  WhatsApp: ['#25D366', '<path fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" d="M12 3.2a8.8 8.8 0 0 0-7.6 13.2L3.2 20.8l4.5-1.2A8.8 8.8 0 1 0 12 3.2z"/><path fill="#fff" d="M9 8.3c0 3 3.7 6.7 6.7 6.7l1.3-1.6-2.1-1-1 .8c-1-.5-2-1.5-2.5-2.5l.8-1-1-2.1L9 8.3z"/>'],
+  LinkedIn: ['#0A66C2', '<path fill="#fff" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452z"/>'],
+  X: ['#000', '<path fill="#fff" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z" transform="translate(3.6 3.6) scale(.7)"/>'],
+  Facebook: ['#1877F2', '<path fill="#fff" d="M13.5 21v-8h2.7l.5-3.2h-3.2V7.9c0-.9.4-1.7 1.8-1.7h1.5V3.4s-1.3-.2-2.6-.2c-2.6 0-4.3 1.600-4.3 4.500v2.100H7v3.200h2.900v8h3.600z"/>'],
+  Telegram: ['#26A5E4', '<path fill="#fff" d="M20.800 4.200 3.100 11c-1 .4-1 1.100-.2 1.300l4.500 1.400 1.700 5.300c.2.500.4.700.8.700s.6-.2.900-.5l2.100-2 4.400 3.200c.8.500 1.400.2 1.600-.8l2.800-13.300c.3-1.200-.4-1.700-1.200-1.400zM9.400 13.200l8.400-5.300-6.500 6-.3 3.200-1.600-3.900z"/>'],
+  Email: ['#6b6f8a', '<rect x="3.500" y="5.500" width="17" height="13" rx="2" fill="none" stroke="#fff" stroke-width="1.800"/><path d="m4 7.500 8 6 8-6" fill="none" stroke="#fff" stroke-width="1.800" stroke-linejoin="round"/>']
+};
+const shareBtn = (n, h) => `<a href="${esc(h)}" target="_blank" rel="noopener" title="${n}" aria-label="Share on ${n}" style="background:${SHI[n][0]}"><svg viewBox="0 0 24 24" aria-hidden="true">${SHI[n][1]}</svg></a>`;
 function shareLinks(u, t) {
   const U = encodeURIComponent(u), T = encodeURIComponent(t);
   return [['WhatsApp', `https://wa.me/?text=${T}%20${U}`], ['LinkedIn', `https://www.linkedin.com/sharing/share-offsite/?url=${U}`], ['X', `https://twitter.com/intent/tweet?text=${T}&url=${U}`],
@@ -807,7 +816,7 @@ function openPresentation(url, title) {
   openModal(`<div class="embed"><iframe src="${esc(d.src)}" allowfullscreen loading="lazy" allow="fullscreen; autoplay"></iframe></div>
     <div class="mbar"><b>${esc(title)}</b><div class="macts">
       <div class="shr-wrap"><button class="btn btn-light btn-sm" data-share="${esc(d.view)}" data-stitle="${esc(title)}">Share</button>
-        <div class="shr" hidden>${shareLinks(d.view, title).map(([n, h]) => `<a href="${esc(h)}" target="_blank" rel="noopener">${n}</a>`).join('')}<button data-copy="${esc(d.view)}">Copy link</button></div></div>
+        <div class="shr" hidden>${shareLinks(d.view, title).map(([n, h]) => shareBtn(n, h)).join('')}<button data-copy="${esc(d.view)}" title="Copy link" aria-label="Copy link">${ICON.copy}</button></div></div>
       ${d.dl ? `<a class="btn btn-primary btn-sm" href="${esc(d.dl)}" target="_blank" rel="noopener" download>Download</a>` : ''}
       <a class="btn btn-light btn-sm" target="_blank" rel="noopener" href="${esc(d.view)}">Open in a new tab ${ICON.arrow}</a></div></div>`, true);
 }
