@@ -438,7 +438,7 @@ function tabBody(type, tab) {
     <ul class="hl">${String(f.highlights || '').split('|').filter(x => x.trim()).map(h => `<li>${esc(h.trim())}</li>`).join('')}</ul>
           <div class="acts"><button class="btn btn-light btn-sm" data-fund="${esc(f.id)}">Details</button>
             ${isPH(f.presentation_url) ? '' : `<button class="btn btn-primary btn-sm" data-pres="${esc(f.presentation_url)}" data-title="${esc(f.name)}">Presentation</button>`}
-            ${f.factsheet_url ? `<a class="btn btn-light btn-sm" target="_blank" rel="noopener" href="${esc(safeUrl(f.factsheet_url))}">Factsheet</a>` : ''}</div></div></article>`).join('')}</div></div>`;
+            ${f.factsheet_url ? `<button class="btn btn-light btn-sm" data-pres="${esc(f.factsheet_url)}" data-title="${esc(f.name)} factsheet">Factsheet</button>` : ''}</div></div></article>`).join('')}</div></div>`;
 }
 const fundPage = type => sub => {
   const tab = TABS.some(t => t[0] === sub) ? sub : 'funds';
@@ -788,10 +788,28 @@ function openModal(html, wide) {
   m.hidden = false; document.body.style.overflow = 'hidden';
 }
 function closeModal() { const m = $('#modal'); m.hidden = true; $('#modal-body').innerHTML = ''; document.body.style.overflow = ''; }
+/* presentations & factsheets: Canva, Google Drive, Google Slides/Docs and direct PDF links, with share + download */
+function docInfo(url) {
+  const view = safeUrl(url), id = driveId(view); let m;
+  if (/canva\.com/i.test(view)) return { src: canvaEmbed(view), view, dl: '' };
+  if ((m = view.match(/docs\.google\.com\/presentation\/d\/([\w-]{10,})/))) return { src: `https://docs.google.com/presentation/d/${m[1]}/embed?start=false&loop=false`, view, dl: `https://docs.google.com/presentation/d/${m[1]}/export/pdf` };
+  if ((m = view.match(/docs\.google\.com\/document\/d\/([\w-]{10,})/))) return { src: `https://docs.google.com/document/d/${m[1]}/preview`, view, dl: `https://docs.google.com/document/d/${m[1]}/export?format=pdf` };
+  if (id) return { src: `https://drive.google.com/file/d/${id}/preview`, view: `https://drive.google.com/file/d/${id}/view`, dl: `https://drive.google.com/uc?export=download&id=${id}` };
+  return { src: view, view, dl: /\.(pdf|pptx?|docx?)([?#]|$)/i.test(view) ? view : '' };
+}
+function shareLinks(u, t) {
+  const U = encodeURIComponent(u), T = encodeURIComponent(t);
+  return [['WhatsApp', `https://wa.me/?text=${T}%20${U}`], ['LinkedIn', `https://www.linkedin.com/sharing/share-offsite/?url=${U}`], ['X', `https://twitter.com/intent/tweet?text=${T}&url=${U}`],
+    ['Facebook', `https://www.facebook.com/sharer/sharer.php?u=${U}`], ['Telegram', `https://t.me/share/url?url=${U}&text=${T}`], ['Email', `mailto:?subject=${T}&body=${U}`]];
+}
 function openPresentation(url, title) {
-  const src = canvaEmbed(url), open = safeUrl(url);
-  openModal(`<div class="embed"><iframe src="${esc(src)}" allowfullscreen loading="lazy" allow="fullscreen"></iframe></div>
-    <div class="mbar"><b>${esc(title)}</b><a class="btn btn-light btn-sm" target="_blank" rel="noopener" href="${esc(open)}">Open in a new tab ${ICON.arrow}</a></div>`, true);
+  const d = docInfo(url);
+  openModal(`<div class="embed"><iframe src="${esc(d.src)}" allowfullscreen loading="lazy" allow="fullscreen; autoplay"></iframe></div>
+    <div class="mbar"><b>${esc(title)}</b><div class="macts">
+      <div class="shr-wrap"><button class="btn btn-light btn-sm" data-share="${esc(d.view)}" data-stitle="${esc(title)}">Share</button>
+        <div class="shr" hidden>${shareLinks(d.view, title).map(([n, h]) => `<a href="${esc(h)}" target="_blank" rel="noopener">${n}</a>`).join('')}<button data-copy="${esc(d.view)}">Copy link</button></div></div>
+      ${d.dl ? `<a class="btn btn-primary btn-sm" href="${esc(d.dl)}" target="_blank" rel="noopener" download>Download</a>` : ''}
+      <a class="btn btn-light btn-sm" target="_blank" rel="noopener" href="${esc(d.view)}">Open in a new tab ${ICON.arrow}</a></div></div>`, true);
 }
 function holdingsHTML(f) {
   const id = String(f.id || '').trim().toLowerCase();
@@ -814,6 +832,7 @@ function openFund(id) {
     <ul class="hl">${String(f.highlights || '').split('|').filter(x => x.trim()).map(h => `<li>${esc(h.trim())}</li>`).join('')}</ul>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:28px">
       ${isPH(f.presentation_url) ? '' : `<button class="btn btn-primary" data-pres="${esc(f.presentation_url)}" data-title="${esc(f.name)}">Watch presentation</button>`}
+      ${f.factsheet_url ? `<button class="btn btn-light" data-pres="${esc(f.factsheet_url)}" data-title="${esc(f.name)} factsheet">Factsheet</button>` : ''}
       <a class="btn btn-light" href="/contact" data-close>Talk to us</a></div></div>`);
 }
 
@@ -831,6 +850,7 @@ document.addEventListener('error', e => {
 
 document.addEventListener('click', e => {
   const t = e.target;
+  const sh = t.closest('[data-share]'); if (sh) { if (navigator.share && matchMedia('(pointer:coarse)').matches) navigator.share({ title: sh.dataset.stitle, url: sh.dataset.share }).catch(() => {}); else sh.nextElementSibling.hidden = !sh.nextElementSibling.hidden; return; }
   const pres = t.closest('[data-pres]'); if (pres) { e.preventDefault(); openPresentation(pres.dataset.pres, pres.dataset.title); return; }
   if (t.closest('[data-soon]')) { toast('This presentation link is not added yet. Add it in the Google Sheet.'); return; }
   const fund = t.closest('[data-fund]'); if (fund) { openFund(fund.dataset.fund); return; }
